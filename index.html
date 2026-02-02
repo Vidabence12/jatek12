@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Space Dodger</title>
+<style>
+body { margin:0; overflow:hidden; background:#111; display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:'Arial', sans-serif; color:#fff; }
+canvas { background:#111; display:block; margin:0 auto; border:2px solid #555; }
+h1 { text-align:center; margin-bottom:10px; }
+#score { margin-top:10px; font-size:1.2rem; }
+</style>
+</head>
+<body>
+<h1>Space Dodger 🚀</h1>
+<canvas id="gameCanvas" width="400" height="600"></canvas>
+<div id="score">Pont: 0</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+
+// Játékos
+let player = { x: W/2 -15, y: H-60, width:30, height:30, color:'#00ffcc' };
+let left=false, right=false;
+
+// Akadályok
+let obstacles = [];
+let obstacleSpeed = 3;
+let score = 0;
+let gameOver = false;
+
+// Billentyű kezelés
+document.addEventListener('keydown', e=>{
+  if(e.key === "ArrowLeft") left=true;
+  if(e.key === "ArrowRight") right=true;
+});
+document.addEventListener('keyup', e=>{
+  if(e.key === "ArrowLeft") left=false;
+  if(e.key === "ArrowRight") right=false;
+});
+
+// Akadály létrehozás
+function addObstacle(){
+  let width = Math.random()*60 + 20;
+  obstacles.push({ x: Math.random()*(W-width), y: -20, width: width, height:20, color:'#ff5555' });
+}
+
+// Játék logika
+function update(){
+  if(gameOver) return;
+
+  // Player mozgás
+  if(left) player.x -=5;
+  if(right) player.x +=5;
+  if(player.x <0) player.x=0;
+  if(player.x + player.width > W) player.x=W-player.width;
+
+  // Akadályok
+  for(let i=0;i<obstacles.length;i++){
+    obstacles[i].y += obstacleSpeed;
+    // ütközés
+    if(player.x < obstacles[i].x + obstacles[i].width &&
+       player.x + player.width > obstacles[i].x &&
+       player.y < obstacles[i].y + obstacles[i].height &&
+       player.y + player.height > obstacles[i].y){
+      gameOver = true;
+    }
+    // Pont
+    if(obstacles[i].y > H){
+      obstacles.splice(i,1);
+      i--;
+      score++;
+      document.getElementById('score').innerText = "Pont: "+score;
+    }
+  }
+
+  // Új akadály véletlenszerűen
+  if(Math.random() < 0.02) addObstacle();
+}
+
+// Rajzolás
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  // Player
+  ctx.fillStyle = player.color;
+  ctx.fillRect(player.x, player.y, player.width, player.height);
+  // Akadályok
+  obstacles.forEach(o=>{
+    ctx.fillStyle = o.color;
+    ctx.fillRect(o.x, o.y, o.width, o.height);
+  });
+}
+
+// Loop
+function loop(){
+  update();
+  draw();
+  if(gameOver){
+    ctx.fillStyle='#fff';
+    ctx.font='30px Arial';
+    ctx.fillText('Vesztettél!', W/2-80,H/2);
+    ctx.font='20px Arial';
+    ctx.fillText('Pont: '+score, W/2-40,H/2+30);
+    return;
+  }
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>
